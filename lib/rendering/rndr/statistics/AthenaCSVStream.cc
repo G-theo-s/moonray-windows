@@ -140,9 +140,9 @@ AthenaCSVStreamBuf::appendTimestamp()
     char timestampString[digits + 1] = { 0 };
 
     const auto ms = msSinceEpoch();
-    static_assert(sizeof(MSType) == sizeof(long),
-                    "We're using the long conversion for sprintf");
-    std::snprintf(timestampString, digits + 1, "%ld", ms);
+    static_assert(sizeof(MSType) == sizeof(long long),
+                    "We're using the long long conversion for sprintf"); // (long is 32-bit on Windows)
+    std::snprintf(timestampString, digits + 1, "%lld", static_cast<long long>(ms));
     appendBuffer(timestampString, std::strlen(timestampString));
 }
 

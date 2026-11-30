@@ -26,8 +26,27 @@
 #include <scene_rdl2/render/util/BitUtils.h>
 #include <scene_rdl2/render/util/GetEnv.h>
 
+#include <dlfcn.h>
+#include <filesystem>
+
 namespace moonray {
 namespace rt {
+
+// Where OptixGPUPrograms.ptx is installed: $REZ_MOONRAY_ROOT/shaders when set, otherwise the
+// "shaders" directory of the install this library was loaded from (<root>/lib64 or <root>/bin).
+static std::string
+ptxDirectory()
+{
+    const std::string rezRoot = scene_rdl2::util::getenv<std::string>("REZ_MOONRAY_ROOT");
+    if (!rezRoot.empty()) {
+        return rezRoot + "/shaders";
+    }
+    Dl_info info;
+    if (dladdr(reinterpret_cast<const void*>(&ptxDirectory), &info) && info.dli_fname) {
+        return (std::filesystem::path(info.dli_fname).parent_path().parent_path() / "shaders").string();
+    }
+    return "shaders";
+}
 
 
 // Optix will call this callback for information / error messages.
@@ -894,8 +913,7 @@ OptixGPUAccelerator::OptixGPUAccelerator(bool allowUnsupportedFeatures,
         OPTIX_PRIMITIVE_TYPE_FLAGS_TRIANGLE |
         OPTIX_PRIMITIVE_TYPE_FLAGS_CUSTOM);
 
-    const std::string moonrayRootPath = scene_rdl2::util::getenv<std::string>("REZ_MOONRAY_ROOT");
-    const std::string ptxPath = moonrayRootPath + "/shaders/OptixGPUPrograms.ptx";
+    const std::string ptxPath = ptxDirectory() + "/OptixGPUPrograms.ptx";
     scene_rdl2::logging::Logger::info("GPU: Loading .ptx: ", ptxPath);
 
     OptixModuleCompileOptions moduleCompileOptions = {

@@ -839,7 +839,9 @@ ImageDistribution::init(const std::string &mapFilename,
         // Temp workaround: 1x1 mip levels cause problems.
         // TODO: solve the problems and remove this workaround!
         if (inputLevelWidth == 1 && inputLevelHeight == 1) {
-            Logger::warn("1x1 mip level not supported at present");
+            // every standard .tx (maketx, TextureCache) ends at 1x1: skipping it is the normal path,
+            // so not a warning on every textured-light render
+            Logger::debug("1x1 mip level not supported at present");
             break;
         }
 

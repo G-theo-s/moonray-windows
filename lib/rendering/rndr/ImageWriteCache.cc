@@ -34,6 +34,11 @@
 // debug message for write action progress update
 //#define DEBUG_MSG_PROGRESS
 
+// Windows CRT opens files in text mode unless told otherwise (would turn \n into \r\n in images)
+#ifndef O_BINARY
+#define O_BINARY 0
+#endif
+
 namespace moonray {
 namespace rndr {
 
@@ -457,13 +462,18 @@ ImageWriteCacheTmpFileItem::openTmpFileAndUnlink()
 {
     if (mTmpFilename.empty()) return false;
 
-    mTmpFileFd = open(mTmpFilename.c_str(), O_RDONLY, 0);
+    mTmpFileFd = open(mTmpFilename.c_str(), O_RDONLY | O_BINARY, 0);
     if (mTmpFileFd == -1) {
         return false;
     }
+#if defined(_WIN32)
+    // Windows cannot unlink a file that is still open (the image writer holds it too):
+    // closeTmpFile() removes it instead. Only the cleanup-on-crash guarantee is lost.
+#else
     if (unlink(mTmpFilename.c_str()) == -1) {
         return false;
     }
+#endif
     return true;
 }
 
@@ -473,6 +483,9 @@ ImageWriteCacheTmpFileItem::closeTmpFile()
     if (mTmpFileFd == -1) return false;
     if (close(mTmpFileFd) == -1) return false;
     mTmpFileFd = -1;
+#if defined(_WIN32)
+    unlink(mTmpFilename.c_str()); // see openTmpFileAndUnlink()
+#endif
     return true;
 }
 
@@ -499,7 +512,7 @@ ImageWriteCacheTmpFileItem::copyFile(const std::string &dstName, std::string &er
 
     std::string copyDestName = genCopyDestName(dstName);
 
-    int dstFd = open(copyDestName.c_str(), O_WRONLY | O_CREAT, 0666);
+    int dstFd = open(copyDestName.c_str(), O_WRONLY | O_CREAT | O_BINARY, 0666);
     if (dstFd < 0) {
         errMsg = scene_rdl2::util::buildString("Could not create copy destination file '",
                                    copyDestName.c_str(), "' ", strerror(errno));

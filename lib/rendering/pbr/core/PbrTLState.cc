@@ -26,7 +26,15 @@
 // We should be commented out for the release version
 //#define STRICT_CHECK_FOR_GETPOOLINFO
 
+#if defined(_WIN32)
+// isRenderCanceled() lives in rendering_rndr, which links this DLL; a Windows DLL cannot import from
+// a DLL that depends on it, so rndr registers its implementation here when it loads (RenderDriver.cc).
+namespace { bool (*gIsRenderCanceledImpl)() = nullptr; }
+extern "C" void moonray_pbr_setRenderCanceledCallback(bool (*impl)()) { gIsRenderCanceledImpl = impl; }
+extern "C" bool isRenderCanceled() { return gIsRenderCanceledImpl ? gIsRenderCanceledImpl() : false; }
+#else
 extern "C" bool isRenderCanceled();
+#endif
 
 namespace ispc {
 extern "C" uint32_t PbrTLState_hudValidation(bool);

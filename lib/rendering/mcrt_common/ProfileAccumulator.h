@@ -13,6 +13,7 @@
 // to accurately estimate actual wall clock time.
 //
 #pragma once
+#include "McrtCommonDllData.h"
 #include <scene_rdl2/render/util/Memory.h>
 #include <scene_rdl2/render/util/MiscUtils.h>
 #if __ARM_NEON__
@@ -63,7 +64,7 @@ enum AccumulatorFlags
 struct Accumulator;
 struct ThreadLocalAccumulator;
 
-extern bool gAccumulatorsActive;
+extern MOONRAY_MCRT_COMMON_DATA_API bool gAccumulatorsActive;
 MNRY_DURING_ASSERTS(extern std::atomic_int gNumAccumulatorsActive);
 
 struct AccumulatorResult

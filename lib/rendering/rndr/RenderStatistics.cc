@@ -25,6 +25,7 @@
 #include <scene_rdl2/common/math/Viewport.h>
 #include <scene_rdl2/common/math/Math.h>
 #include <scene_rdl2/render/logging/logging.h>
+#include <scene_rdl2/render/util/Files.h>
 #include <scene_rdl2/scene/rdl2/RenderOutput.h>
 #include <scene_rdl2/scene/rdl2/rdl2.h>
 
@@ -328,7 +329,7 @@ RenderStats::getFullPath(const std::string& filename) const
 {
     std::ostringstream out;
 
-    if (!filename.empty() && filename[0] != '/') {
+    if (!filename.empty() && !scene_rdl2::util::isAbsolute(filename)) {
         out << mCurPath << '/';
     }
     out << filename;

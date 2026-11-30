@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #pragma once
+#include "McrtUtilDllData.h"
 
 #if !defined(__APPLE__)
 
@@ -12,7 +13,7 @@
 #include <mutex>
 #include <type_traits>
 
-#if defined(__WIN32__)
+#if defined(__WIN32__) && !defined(__clang__) // clang-cl ships <cpuid.h> (__get_cpuid, bit_*), which this file uses
 #include <intrin.h>
 #else
 #include <cpuid.h>
@@ -283,9 +284,9 @@ private:
         bool a128 : 1;
     };
 
-    static std::string s_vendor;
-    static AtomicSize s_atomic_sizes;
-    static cpuid_detail::CPUFeatures s_features;
+    static MOONRAY_MCRT_UTIL_DATA_API std::string s_vendor;
+    static MOONRAY_MCRT_UTIL_DATA_API AtomicSize s_atomic_sizes;
+    static MOONRAY_MCRT_UTIL_DATA_API cpuid_detail::CPUFeatures s_features;
 };
 
 } // namespace util

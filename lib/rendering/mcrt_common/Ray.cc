@@ -11,7 +11,9 @@
 /// profiling. TODO: put this on a runtime flag?
 //#define FORCE_SKIP_RAY_DIFFERENTIALS
 
+#if !defined(_WIN32) // the CRT's global isfinite(float) already serves these scalar checks on Windows
 using scene_rdl2::math::isfinite;
+#endif
 
 namespace ispc {
 extern "C" uint32_t RayExtension_hvdValidation(bool);

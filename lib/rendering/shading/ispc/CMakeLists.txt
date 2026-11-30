@@ -17,16 +17,28 @@ set(exportGroup ${PROJECT_NAME}Targets)
 # as part of rendering_shading lib, ( I guess )
 # -------------------------------------------------------------------
 
-add_library(shading_eval_ispc SHARED "")
+if(WIN32)
+    # Windows DLLs cannot leave the CPP_* callbacks (defined in rendering_shading) unresolved like a
+    # Linux .so (macOS uses -undefined dynamic_lookup), so the ISPC code is compiled as objects INTO
+    # rendering_shading, and shading_eval_ispc becomes an interface target forwarding to it.
+    set(_sei shading_eval_ispc_objs)
+    add_library(${_sei} OBJECT "")
+    add_library(shading_eval_ispc INTERFACE)
+    target_link_libraries(shading_eval_ispc INTERFACE rendering_shading)
+    target_include_directories(shading_eval_ispc INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
+else()
+    set(_sei shading_eval_ispc)
+    add_library(shading_eval_ispc SHARED "")
+endif()
 add_library(${PROJECT_NAME}::shading_eval_ispc ALIAS shading_eval_ispc)
 
 # If we don't request the C++ linker, cmake-3.21 will complain about
 # a missing variable CMAKE_ISPC_CREATE_SHARED_LIBRARY
-set_target_properties(shading_eval_ispc
+set_target_properties(${_sei}
         PROPERTIES
             LINKER_LANGUAGE CXX)
 
-target_sources(shading_eval_ispc
+target_sources(${_sei}
     PRIVATE
         AttributeTable.ispc
         BasicTexture.ispc
@@ -40,7 +52,7 @@ target_sources(shading_eval_ispc
         Xform.ispc
 )
 
-set_property(TARGET shading_eval_ispc
+set_property(TARGET ${_sei}
     PROPERTY PUBLIC_HEADER
         BasicTexture.isph
         EvalAttribute.isph
@@ -66,9 +78,9 @@ set_property(TARGET shading_eval_ispc
 )
 
 file(RELATIVE_PATH relBinDir ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR})
-set_target_properties(shading_eval_ispc PROPERTIES
+set_target_properties(${_sei} PROPERTIES
     ISPC_HEADER_SUFFIX _ispc_stubs.h
-    ISPC_HEADER_DIRECTORY /${relBinDir}
+    ISPC_HEADER_DIRECTORY ${OMR_ISPC_HEADER_ROOT}/${relBinDir}
     ISPC_INSTRUCTION_SETS ${GLOBAL_ISPC_INSTRUCTION_SETS}
     # If we don't request the C++ linker, cmake will complain about
     # a missing variable CMAKE_ISPC_CREATE_SHARED_LIBRARY. This seems
@@ -76,7 +88,7 @@ set_target_properties(shading_eval_ispc PROPERTIES
     LINKER_LANGUAGE CXX
 )
 
-target_include_directories(shading_eval_ispc
+target_include_directories(${_sei}
     PUBLIC
         # find the generated ispc headers during build stage
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
@@ -85,7 +97,7 @@ target_include_directories(shading_eval_ispc
         $<INSTALL_INTERFACE:include>
 )
 
-target_link_libraries(shading_eval_ispc
+target_link_libraries(${_sei}
     PUBLIC
         ${PROJECT_NAME}::texturing_sampler
         SceneRdl2::common_platform
@@ -93,17 +105,17 @@ target_link_libraries(shading_eval_ispc
 )
 
 if(IsDarwinPlatform)
-    set_target_properties(shading_eval_ispc PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
+    set_target_properties(${_sei} PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
 endif()
 
 # If at Dreamworks add a SConscript stub file so others can use this library.
-SConscript_Stub(shading_eval_ispc)
+SConscript_Stub(${_sei})
 
 # Set standard compile/link options
-Moonray_ispc_compile_options(shading_eval_ispc)
-Moonray_link_options(shading_eval_ispc)
+Moonray_ispc_compile_options(${_sei})
+Moonray_link_options(${_sei})
 
-get_target_property(objLibDeps shading_eval_ispc ISPC_DEP_TARGET)
+get_target_property(objLibDeps ${_sei} ISPC_DEP_TARGET)
 if(objLibDeps)
     add_dependencies(${objLibDeps}
         ${PROJECT_NAME}::texturing_sampler
@@ -115,8 +127,13 @@ endif()
 # -------------------------------------------------------------------
 
 # install the target
-install(TARGETS shading_eval_ispc
-    COMPONENT shading_eval_ispc
+if(WIN32)
+    install(TARGETS shading_eval_ispc COMPONENT shading_eval_ispc EXPORT ${exportGroup})
+    get_target_property(_hdrs ${_sei} PUBLIC_HEADER)
+    install(FILES ${_hdrs} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${installIncludeDir})
+else()
+install(TARGETS ${_sei}
+    COMPONENT ${_sei}
     EXPORT ${exportGroup}
     LIBRARY
         DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -128,6 +145,7 @@ install(TARGETS shading_eval_ispc
     PUBLIC_HEADER
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${installIncludeDir}
 )
+endif()
 
 # -------------------------------------------------------------------
 
@@ -135,7 +153,19 @@ install(TARGETS shading_eval_ispc
 # =====================================================================================
 # shading_ispc: component that shaders depend on to define shaders
 # =====================================================================================
-add_library(shading_ispc SHARED "")
+if(WIN32)
+    # Same reason as shading_eval_ispc above: shading_ispc and rendering_shading call each other, so on
+    # Windows both are compiled into rendering_shading; shading_ispc forwards to it.
+    set(_si shading_ispc_objs)
+    add_library(${_si} OBJECT "")
+    add_library(shading_ispc INTERFACE)
+    target_include_directories(shading_ispc INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>)
+    target_link_libraries(shading_ispc INTERFACE rendering_shading OpenImageIO::OpenImageIO
+                          SceneRdl2::common_platform SceneRdl2::scene_rdl2)
+else()
+    set(_si shading_ispc)
+    add_library(shading_ispc SHARED "")
+endif()
 add_library(${PROJECT_NAME}::shading_ispc ALIAS shading_ispc)
 
 # ----------------------------------------
@@ -219,7 +249,7 @@ function(make_ispc_target target sources stubsDestination)
 
     set_target_properties(${target} PROPERTIES
         ISPC_HEADER_SUFFIX _ispc_stubs.h
-        ISPC_HEADER_DIRECTORY /${relBinDir}/${stubsDestination}
+        ISPC_HEADER_DIRECTORY ${OMR_ISPC_HEADER_ROOT}/${relBinDir}/${stubsDestination}
         ISPC_INSTRUCTION_SETS ${GLOBAL_ISPC_INSTRUCTION_SETS}
     )
 
@@ -303,7 +333,7 @@ target_sources(eval_attribute_debug_hack_ispc PRIVATE EvalAttributeDebugHack.isp
 
 set_target_properties(eval_attribute_debug_hack_ispc PROPERTIES
     ISPC_HEADER_SUFFIX _ispc_stubs.h
-    ISPC_HEADER_DIRECTORY /${relBinDir}
+    ISPC_HEADER_DIRECTORY ${OMR_ISPC_HEADER_ROOT}/${relBinDir}
     ISPC_INSTRUCTION_SETS ${GLOBAL_ISPC_INSTRUCTION_SETS}
 )
 
@@ -371,16 +401,16 @@ set(ISPC_TARGET_OBJECTS
         ${shading_ispc_10_target_objects}
         ${eval_attribute_debug_hack_ispc_target_objects})
 
-target_sources(shading_ispc
+target_sources(${_si}
     PRIVATE
         BsdfLabels.cc
         bsdf/BsdfUtil.cc
         Shadingv.cc
         # pull in our ispc object files
-        ${ISPC_TARGET_OBJECTS}
+        $<$<NOT:$<PLATFORM_ID:Windows>>:${ISPC_TARGET_OBJECTS}>
 )
 
-set_property(TARGET shading_ispc
+set_property(TARGET ${_si}
     PROPERTY PUBLIC_HEADER
         AovLabels.isph
         BasicTexture.isph
@@ -400,7 +430,7 @@ set_property(TARGET shading_ispc
         Util.isph
 )
 
-target_include_directories(shading_ispc
+target_include_directories(${_si}
     PRIVATE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
     PUBLIC
@@ -410,9 +440,9 @@ target_include_directories(shading_ispc
         $<INSTALL_INTERFACE:include>
 )
 
-target_link_libraries(shading_ispc
+target_link_libraries(${_si}
     PRIVATE
-        shading_eval_ispc
+        ${_sei}
         ${PROJECT_NAME}::texturing_sampler
     PUBLIC
         OpenImageIO::OpenImageIO
@@ -421,7 +451,7 @@ target_link_libraries(shading_ispc
 )
 
 if(IsDarwinPlatform)
-    set_target_properties(shading_ispc PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
+    set_target_properties(${_si} PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
 endif()
 
 get_target_property(objLibDeps_00 shading_ispc_00 ISPC_DEP_TARGET)
@@ -474,16 +504,16 @@ set(shading_ispc_deps
 if(eval_attribute_debug_hack_ispc_deps)
     list(APPEND shading_ispc_deps ${eval_attribute_debug_hack_ispc_deps})
 endif()
-add_dependencies(shading_ispc ${shading_ispc_deps})
+add_dependencies(${_si} ${shading_ispc_deps})
 
 # If at Dreamworks add a SConscript stub file so others can use this library.
-SConscript_Stub(shading_ispc)
+SConscript_Stub(${_si})
 
 # Set standard compile/link options
-Moonray_cxx_compile_definitions(shading_ispc)
-Moonray_cxx_compile_features(shading_ispc)
-Moonray_cxx_compile_options(shading_ispc)
-Moonray_link_options(shading_ispc)
+Moonray_cxx_compile_definitions(${_si})
+Moonray_cxx_compile_features(${_si})
+Moonray_cxx_compile_options(${_si})
+Moonray_link_options(${_si})
 
 # Install some public headers that really should not be public
 # at all.  Fixing this will require reworking/completing the vector
@@ -519,8 +549,15 @@ install(
 # -------------------------------------
 
 # install the target
-install(TARGETS shading_ispc
-    COMPONENT shading_ispc
+if(WIN32)
+    install(TARGETS shading_ispc COMPONENT shading_ispc EXPORT ${exportGroup})
+    get_target_property(_hdrs ${_si} PUBLIC_HEADER)
+    install(FILES ${_hdrs} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${installIncludeDir})
+    # the object libraries rendering_shading links on Windows
+    set(SHADING_ISPC_WINDOWS_OBJLIBS ${_sei} ${_si} ${shading_ispc_deps} PARENT_SCOPE)
+else()
+install(TARGETS ${_si}
+    COMPONENT ${_si}
     EXPORT ${exportGroup}
     LIBRARY
         DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -532,6 +569,7 @@ install(TARGETS shading_ispc
     PUBLIC_HEADER
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${installIncludeDir}
 )
+endif()
 
 # # install the export set
 # install(

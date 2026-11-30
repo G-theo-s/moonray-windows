@@ -95,7 +95,7 @@ public:
     static const char sRecordSeparator = CountingStreamBuf::sRecordSeparator;
 
     CountingStream() :
-        std::ostream(),
+        std::ostream(nullptr), // (no default ctor in MSVC's STL; init(&mBuf) below sets the buffer)
         mBuf()
     {
         this->init(&mBuf);

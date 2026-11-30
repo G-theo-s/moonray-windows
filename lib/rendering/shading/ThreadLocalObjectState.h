@@ -8,6 +8,7 @@
 #pragma once
 #include <moonray/common/mcrt_util/Average.h>
 #include <scene_rdl2/render/logging/logging.h>
+#include <scene_rdl2/common/platform/Platform.h> // alignedMalloc / alignedFree
 
 namespace moonray {
 namespace shading {
@@ -29,7 +30,8 @@ class CACHE_ALIGN ThreadLocalObjectState
     static ThreadLocalObjectState *alignedAlloc(int num)
     {
         void *memptr;
-        if (auto err = posix_memalign(&memptr, 64, sizeof(ThreadLocalObjectState)*num)) {
+        memptr = scene_rdl2::util::alignedMalloc(sizeof(ThreadLocalObjectState)*num, 64);
+        if (!memptr) {
             throw std::bad_alloc();
         }
         ThreadLocalObjectState *result = static_cast<ThreadLocalObjectState *>(memptr);
@@ -47,7 +49,7 @@ class CACHE_ALIGN ThreadLocalObjectState
         for (int i = 0; i < num; i++) {
             tlos[i].~ThreadLocalObjectState();
         }
-        free(tlos);
+        scene_rdl2::util::alignedFree(tlos);
     }
 
     moonray::util::InclusiveExclusiveAverage<int64> mShaderCallStat;

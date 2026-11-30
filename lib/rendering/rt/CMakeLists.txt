@@ -6,7 +6,19 @@ set(component rendering_rt)
 set(installIncludeDir ${PACKAGE_NAME}/rendering/rt)
 set(exportGroup ${PROJECT_NAME}Targets)
 
-add_library(${component} SHARED "")
+if(WIN32)
+    # rendering_rt calls pbr's camera code (see the macOS -undefined dynamic_lookup note below) while
+    # rendering_pbr links rendering_rt; a Windows DLL cannot leave those symbols open, so the rt
+    # objects are compiled into rendering_pbr and rendering_rt forwards to it.
+    set(_rt_target rendering_rt_objs)
+    add_library(${_rt_target} OBJECT "")
+    add_library(${component} INTERFACE)
+    target_link_libraries(${component} INTERFACE rendering_pbr)
+    target_compile_definitions(${component} INTERFACE __TARGET_AVX2__ __AVX2__)
+else()
+    set(_rt_target ${component})
+    add_library(${component} SHARED "")
+endif()
 add_library(${PROJECT_NAME}::${component} ALIAS ${component})
 
 if(MOONRAY_USE_OPTIX)
@@ -71,7 +83,7 @@ endif()
 
 #---------------------------------------
 
-target_sources(${component}
+target_sources(${_rt_target}
     PRIVATE
         EmbreeAccelerator.cc
         GeomContext.cc
@@ -83,7 +95,7 @@ target_sources(${component}
 )
 
 if(MOONRAY_USE_OPTIX)
-    target_sources(${component}
+    target_sources(${_rt_target}
         PRIVATE
             gpu/optix/OptixGPUAccelerator.cc
             gpu/optix/OptixGPUInstance.cc
@@ -101,7 +113,7 @@ endif()
 
 if (MOONRAY_USE_METAL)
     set_source_files_properties(gpu/GPUAccelerator.cc PROPERTIES COMPILE_FLAGS "-x objective-c++")
-    target_sources(${component}
+    target_sources(${_rt_target}
         PRIVATE
             gpu/Metal/MetalGPUAccelerator.mm
             gpu/Metal/MetalGPUInstance.mm
@@ -117,13 +129,13 @@ if (MOONRAY_USE_METAL)
     )
 endif()
 
-target_include_directories(${component}
+target_include_directories(${_rt_target}
     PUBLIC
         $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
 )
 
-target_link_libraries(${component}
+target_link_libraries(${_rt_target}
     PUBLIC
         ${PROJECT_NAME}::common_mcrt_util
         ${PROJECT_NAME}::rendering_geom
@@ -142,11 +154,11 @@ if (IsDarwinPlatform)
     #   "moonray::pbr::PerspectiveCamera::PerspectiveCamera(scene_rdl2::rdl2::Camera const*)"
     #   "moonray::pbr::Camera::update(scene_rdl2::math::Mat4<scene_rdl2::math::Vec4<double>> const&)"
     #   "vtable for moonray::pbr::ProjectiveCamera"
-    set_target_properties(${component} PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
+    set_target_properties(${_rt_target} PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
 endif()
 
 if(MOONRAY_USE_OPTIX)
-    target_link_libraries(${component}
+    target_link_libraries(${_rt_target}
         PUBLIC
             CUDA::cudart
             OptiX::OptiX
@@ -154,40 +166,40 @@ if(MOONRAY_USE_OPTIX)
 endif()
 
 if (MOONRAY_USE_METAL)
-    target_link_libraries(${component}
+    target_link_libraries(${_rt_target}
         PUBLIC
             Metal::Metal
     )
 endif()
 
 # If at Dreamworks add a SConscript stub file so others can use this library.
-SConscript_Stub(${component})
+SConscript_Stub(${_rt_target})
 
 # TODO: Rename this option to prepend MOONRAY_ ?
 # TODO: Use CACHE var with STRINGS property, see
 # moonray/lib/rendering/pbr/CMakeLists.txt
 option(RT_TARGET_ARCHITECTURE "Architecture for rt library (SSE,AVX,AVX2)" AVX2)
 if(${RT_TARGET_ARCHITECTURE} MATCHES "^AVX2$")
-    target_compile_definitions(${component}
+    target_compile_definitions(${_rt_target}
         PUBLIC __TARGET_AVX2__ __AVX2__)
 elseif(${RT_TARGET_ARCHITECTURE} MATCHES "^AVX$")
-    target_compile_definitions(${component}
+    target_compile_definitions(${_rt_target}
         PUBLIC __TARGET_AVX__ __AVX__)
 endif()
 
 if(MOONRAY_USE_OPTIX)
-    target_compile_definitions(${component}
+    target_compile_definitions(${_rt_target}
         PRIVATE MOONRAY_USE_OPTIX)
 elseif(MOONRAY_USE_METAL)
-    target_compile_definitions(${component}
+    target_compile_definitions(${_rt_target}
         PRIVATE MOONRAY_USE_METAL)
 endif()
 
 # Set standard compile/link options
-Moonray_cxx_compile_definitions(${component})
-Moonray_cxx_compile_features(${component})
-Moonray_cxx_compile_options(${component})
-Moonray_link_options(${component})
+Moonray_cxx_compile_definitions(${_rt_target})
+Moonray_cxx_compile_features(${_rt_target})
+Moonray_cxx_compile_options(${_rt_target})
+Moonray_link_options(${_rt_target})
 
 # -------------------------------------
 # Install the target and the export set

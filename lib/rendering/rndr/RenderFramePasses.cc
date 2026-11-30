@@ -188,7 +188,7 @@ RenderDriver::renderPasses(RenderDriver *driver, const FrameState &fs,
     size_t parallelInitFrameUpdateMinTileTotal = 0;
     if (driver->mParallelInitFrameUpdate) {
         parallelInitFrameUpdateMinTileTotal =
-            std::max(1UL,
+            std::max(size_t(1), // (1UL is 32-bit on Windows)
                      static_cast<size_t>(workQueue->getNumTiles()) / driver->mParallelInitFrameUpdateMcrtCount);
         /* useful debug message
         std::cerr << ">> RenderFramePasses.cc init minTileTotal:" << parallelInitFrameUpdateMinTileTotal

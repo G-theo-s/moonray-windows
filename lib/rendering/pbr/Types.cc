@@ -13,7 +13,9 @@ extern "C" uint32_t FrameState_hudValidation(bool);
 }
 
 using namespace scene_rdl2;
+#if !defined(_WIN32) // the CRT's global isfinite(float) already serves these scalar checks on Windows
 using scene_rdl2::math::isfinite;
+#endif
 
 namespace moonray {
 namespace pbr {

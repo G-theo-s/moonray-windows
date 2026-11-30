@@ -121,6 +121,9 @@
 
 #if CACHE_LINE_SIZE == 128
 #define RAY_STATE_MEMBERS_PAD   76
+#elif defined(PLATFORM_WINDOWS)
+// mRay (mcrt_common::RayDifferential) is 16 bytes larger under the MSVC ABI (see Ray.hh)
+#define RAY_STATE_MEMBERS_PAD   12
 #else
 #define RAY_STATE_MEMBERS_PAD   28
 #endif

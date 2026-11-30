@@ -52,6 +52,7 @@
 #include <moonray/rendering/rt/GeometryManager.h>
 #include <moonray/rendering/shading/bsdf/Bsdf.h>
 #include <moonray/rendering/shading/bssrdf/Bssrdf.h>
+#include <scene_rdl2/common/platform/StringHash.h>
 #include <scene_rdl2/render/logging/logging.h>
 #include <scene_rdl2/scene/rdl2/VisibilityFlags.h>
 
@@ -659,8 +660,8 @@ void Scene::populateLightList(size_t lightCount, size_t lightSetCount, std::set<
                     generateMeshLightGeometry(light.get(), executionMode);
                 }
                 if (light->isOn()) {
-                    std::hash<std::string> name_hash;
-                    light->setHash(name_hash(rdlLight->getName()));
+                    // seeds the light's sampling sequences: portable, so Windows samples like Linux
+                    light->setHash(scene_rdl2::util::portableStringHash(rdlLight->getName()));
                     mLightList.push_back(light.release());
                     mRdlLightToLightMap[rdlLight] = mLightList.size() - 1;
                 }

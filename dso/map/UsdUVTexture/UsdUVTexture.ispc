@@ -78,9 +78,9 @@ sample(const uniform Map* uniform map,
             return me->mUdimTexture->mFatalColor;
         }
 
-        // take fractional parts of st
-        st.x = st.x - (int)st.x;
-        st.y = st.y - (int)st.y;
+        // st local to the chosen tile (not int(st): an edge sample can belong to the lower tile)
+        st.x = st.x - (float)(udim % 10);
+        st.y = st.y - (float)(udim / 10);
 
         // Invert t coord.
         st.y = 1.0 - st.y;

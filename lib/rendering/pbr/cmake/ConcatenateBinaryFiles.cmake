@@ -23,10 +23,14 @@ foreach(input_file ${INPUT_FILES})
 endforeach()
 
 if(CMAKE_HOST_WIN32)
-    # On Windows, use type command
-    string(REPLACE ";" " " files_list "${INPUT_FILES}")
+    # On Windows, use CMake's own binary-safe cat (cmd's 'type' breaks on '/' paths and is text-mode).
+    # The file list may arrive space-separated (one -D argument), so split it first.
+    if(NOT INPUT_FILES MATCHES ";")
+        separate_arguments(INPUT_FILES NATIVE_COMMAND "${INPUT_FILES}")
+    endif()
     execute_process(
-        COMMAND cmd /c "type ${files_list} > ${OUTPUT_FILE}"
+        COMMAND ${CMAKE_COMMAND} -E cat ${INPUT_FILES}
+        OUTPUT_FILE "${OUTPUT_FILE}"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         RESULT_VARIABLE result
     )
@@ -39,7 +43,6 @@ else()
         RESULT_VARIABLE result
     )
 endif()
-
 if(NOT result EQUAL 0)
     message(FATAL_ERROR "Failed to concatenate binary files")
 endif()

@@ -84,7 +84,7 @@ function(make_ispc_target target sources stubsDestination)
 
     set_target_properties(${target} PROPERTIES
         ISPC_HEADER_SUFFIX _ispc_stubs.h
-        ISPC_HEADER_DIRECTORY /${relBinDir}/${stubsDestination}
+        ISPC_HEADER_DIRECTORY ${OMR_ISPC_HEADER_ROOT}/${relBinDir}/${stubsDestination}
         ISPC_INSTRUCTION_SETS ${GLOBAL_ISPC_INSTRUCTION_SETS}
 	LINKER_LANGUAGE CXX
     )
@@ -181,7 +181,7 @@ function(symbolsFromBinFilename binFile resultStart resultEnd)
         string(CONCAT start "_binary_" ${base} )
         string(CONCAT end "_binary_" ${base} "_len")
     else()
-        string(REGEX REPLACE "[\/\.\-]" "_" base ${binFile})
+        string(REGEX REPLACE "[:\/\.\-]" "_" base ${binFile}) # ":" = Windows drive letter
         string(CONCAT start "_binary_" ${base} "_start")
         string(CONCAT end "_binary_" ${base} "_end")
     endif()
@@ -274,6 +274,23 @@ foreach(binFile ${binFiles})
             OUTPUT  ${objFile}
             DEPENDS ${binFile}
             COMMAND xxd -i -n _binary_${baseName} "${binFile}" "${srcFile}" && cc -c "${srcFile}" -o "${objFile}")
+    elseif(WIN32)
+        # objcopy writes ELF; for COFF, assemble a .incbin with the same _start/_end symbols
+        # (contiguous, exactly like objcopy's) using clang's integrated assembler.
+        symbolsFromBinFilename(${binFile} symStart symEnd)
+        set(asmFile ${CMAKE_CURRENT_BINARY_DIR}/sampler/${baseName}.S)
+        file(WRITE ${asmFile}
+            "    .section .rdata,\"dr\"\n"
+            "    .p2align 6\n"
+            "    .globl ${symStart}\n"
+            "    .globl ${symEnd}\n"
+            "${symStart}:\n"
+            "    .incbin \"${binFile}\"\n"
+            "${symEnd}:\n")
+        add_custom_command(
+            OUTPUT  ${objFile}
+            DEPENDS ${binFile} ${asmFile}
+            COMMAND ${OMR_WINPORT_CLANG} --target=x86_64-pc-windows-msvc -c "${asmFile}" -o "${objFile}")
     else()
         add_custom_command(
             OUTPUT  ${objFile}
@@ -387,6 +404,13 @@ target_include_directories(${component}
         $<INSTALL_INTERFACE:include>
 )
 
+if(WIN32)
+    # rendering_rt is compiled into this DLL on Windows (see rt/CMakeLists.txt).
+    target_link_libraries(${component} PRIVATE rendering_rt_objs)
+    set(_pbr_rt_link "")
+else()
+    set(_pbr_rt_link ${PROJECT_NAME}::rendering_rt)
+endif()
 target_link_libraries(${component}
     PUBLIC
         embree
@@ -396,7 +420,7 @@ target_link_libraries(${component}
         ${PROJECT_NAME}::rendering_geom
         ${PROJECT_NAME}::rendering_lpe
         ${PROJECT_NAME}::rendering_mcrt_common
-        ${PROJECT_NAME}::rendering_rt
+        ${_pbr_rt_link}
         ${PROJECT_NAME}::rendering_shading
         ${PROJECT_NAME}::shading_eval_ispc
         ${PROJECT_NAME}::shading_ispc

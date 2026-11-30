@@ -22,6 +22,7 @@ set_property(TARGET ${component}
         Atomic.h
         Average.h
         CPUID.h
+        McrtUtilDllData.h
         MutexPool2D.h
         ProcessStats.h
         StatelessRandomEngine.h

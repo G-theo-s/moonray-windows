@@ -11,6 +11,9 @@
 #include "PixelBufferUtils.h"
 #include "RenderContext.h"
 #include "RenderDriver.h"
+#if defined(_WIN32)
+#include <winport_win32.h>
+#endif
 #include "RenderOutputDriver.h"
 #include "RenderOutputHelper.h"
 #include "TileScheduler.h"
@@ -59,11 +62,20 @@ using namespace scene_rdl2::util;
 using scene_rdl2::logging::Logger;
 
 // Can be called from C++ and ISPC
+#if defined(_WIN32)
+// On Windows the definition lives in rendering_pbr (see PbrTLState.cc) and this one is registered there.
+static bool isRenderCanceledRndr()
+#else
 extern "C" bool isRenderCanceled()
+#endif
 {
     const bool canceled = moonray::rndr::gCancelFlag.isCanceled();
     return canceled;
 }
+#if defined(_WIN32)
+extern "C" void moonray_pbr_setRenderCanceledCallback(bool (*impl)());
+namespace { struct RegisterRenderCanceled { RegisterRenderCanceled() { moonray_pbr_setRenderCanceledCallback(&isRenderCanceledRndr); } } sRegisterRenderCanceled; }
+#endif
 
 namespace moonray {
 
@@ -626,6 +638,19 @@ RenderDriver::setProcCpuAffinity(TLSInitParams& tlsInitParams)
 
 RenderDriver::~RenderDriver()
 {
+#if defined(_WIN32)
+    // ExitProcess terminates every other thread BEFORE DLL static destructors run (Linux runs them with
+    // the threads alive). A render thread that is gone without reaching DEAD was killed by process exit:
+    // the TBB workers are gone too, so no teardown can run safely - the OS reclaims everything.
+    if (mRenderThread.joinable() &&
+        ::WaitForSingleObject(static_cast<HANDLE>(mRenderThread.native_handle()), 0) == WAIT_OBJECT_0) {
+        const RenderThreadState s = mRenderThreadState.get();
+        if (s != RenderThreadState::UNINITIALIZED && s != RenderThreadState::DEAD) {
+            mRenderThread.detach();
+            return;
+        }
+    }
+#endif
     stopFrame();
 
     MNRY_ASSERT(mRenderThreadState.get() == RenderThreadState::UNINITIALIZED ||

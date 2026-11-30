@@ -9,8 +9,13 @@
 #include <scene_rdl2/render/logging/logging.h>
 #include <scene_rdl2/render/util/Files.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <iostream>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 using scene_rdl2::logging::Logger;
 
@@ -140,6 +145,17 @@ RaasCommandLineApplication::run()
             renderContext.updateScene(deltasFile);
             render(renderContext);
         }
+
+#ifdef _WIN32
+        // Every output is written. Tearing down a production scene frees the geometry, BVH and
+        // texture cache block by block, which takes minutes on the Windows heap, including
+        // OpenImageIO's cache in its DLL's static destructors. End the process here instead and
+        // let the system reclaim the memory.
+        std::cout.flush();
+        std::cerr.flush();
+        std::fflush(nullptr);
+        ::TerminateProcess(::GetCurrentProcess(), EXIT_SUCCESS);
+#endif
     }
 
     rndr::cleanUpGlobalDriver();

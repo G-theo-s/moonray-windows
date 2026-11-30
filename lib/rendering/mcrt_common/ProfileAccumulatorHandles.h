@@ -7,6 +7,7 @@
 // Not suitable for the update portion of the frame.
 //
 #pragma once
+#include "McrtCommonDllData.h"
 #include "ProfileAccumulator.h"
 #include "ExecutionMode.h"
 #include "Util.h"
@@ -74,7 +75,7 @@ struct AccumulatorHandles
     Accumulator *mInternalAccumulators[NUM_INTERNAL_ACC];
 };
 
-extern AccumulatorHandles gAccumulatorHandles;
+extern MOONRAY_MCRT_COMMON_DATA_API AccumulatorHandles gAccumulatorHandles;
 
 // This function has the job a querying the raw accumulators and transforming
 // them into exclusive times.

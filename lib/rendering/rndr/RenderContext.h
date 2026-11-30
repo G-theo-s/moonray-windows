@@ -37,7 +37,7 @@ namespace moonray {
 struct ObjectData;
 
 // Forward declarations.
-namespace geom { class MotionBlurParams; class BakedMesh; class BakedCurves;
+namespace geom { class MotionBlurParams; struct BakedMesh; struct BakedCurves;
 namespace internal { class Statistics; } }
 namespace mcrt_common { class ThreadLocalState; }
 namespace pbr { class CryptomatteBuffer; class DeepBuffer;

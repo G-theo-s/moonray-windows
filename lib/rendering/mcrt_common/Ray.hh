@@ -87,11 +87,23 @@
 
 #if CACHE_LINE_SIZE == 128
 #define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   (4)
+#elif defined(PLATFORM_WINDOWS)
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   (3) /* see MSVC note below */
 #else
 #define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   0
 #endif
 
+// Windows (MSVC ABI) never reuses a base class's tail padding: in C++ the RayDifferential members start
+// after sizeof(Ray) = 256, not at 252 as on Linux/macOS. The flat ISPC struct gets that 4-byte pad
+// (HVD_ISPC_PAD is empty in C++); pad1 = 3 words then makes both 320, a 16-byte multiple.
+#if defined(PLATFORM_WINDOWS)
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MSVC_BASE_PAD   HVD_ISPC_PAD(msvcBasePad, 4);
+#else
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MSVC_BASE_PAD
+#endif
+
 #define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS                                    /*   size   macOS */\
+    MCRT_COMMON_RAY_DIFFERENTIAL_MSVC_BASE_PAD                                                    \
     HVD_MEMBER(HVD_NAMESPACE(scene_rdl2::math, Vec3f), mOriginX);               /*    264    264  */\
     HVD_MEMBER(HVD_NAMESPACE(scene_rdl2::math, Vec3f), mDirX);                  /*    276    276  */\
     HVD_MEMBER(HVD_NAMESPACE(scene_rdl2::math, Vec3f), mOriginY);               /*    288    288  */\

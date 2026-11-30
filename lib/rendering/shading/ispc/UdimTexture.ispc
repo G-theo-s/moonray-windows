@@ -27,12 +27,25 @@ CPP_oiioUdimTexture(const uniform UDIM_TEXTURE_Data * uniform tx,
                     const uniform float * uniform st,
                     uniform float * uniform);                
 
+static const uniform float sUdimEdge = 1e-4f; // UV distance treated as "on the tile edge"
+
+static varying bool
+UDIM_TEXTURE_hasTile(const uniform UDIM_TEXTURE_Data * uniform tx, varying int iu, varying int iv)
+{
+    const varying int udim = iu + iv * 10;
+    return iu >= 0 && iu < 10 && iv >= 0 && udim < tx->mNumTextures && tx->mTextureHandles[udim] != 0;
+}
+
+// Same rules as UdimTexture::Impl::computeUdim: a coordinate on a tile edge (or a hair outside it)
+// belongs to the tile that exists on that edge; callers take the local coordinate from the result.
 int
 UDIM_TEXTURE_compute_udim(
     const uniform UDIM_TEXTURE_Data * uniform tx,
     uniform ShadingTLState * uniform  tls,
     varying Vec2f st)
 {
+    if (st.x < 0.f && st.x > -sUdimEdge) st.x = 0.f;
+    if (st.y < 0.f && st.y > -sUdimEdge) st.y = 0.f;
     if (st.x < 0.f || st.x > 10) {
         logEvent((const uniform SceneObject * uniform) tx->mShader,
                  tx->mErrorUdimOutOfRangeU);
@@ -43,7 +56,21 @@ UDIM_TEXTURE_compute_udim(
                  tx->mErrorUdimOutOfRangeV);
         return -1;
     }
-    return (int)st.x + (int)st.y * 10;
+    varying int iu = (int)st.x;
+    varying int iv = (int)st.y;
+    if (!UDIM_TEXTURE_hasTile(tx, iu, iv)) {
+        const varying bool uEdge = iu > 0 && st.x - (float)iu < sUdimEdge;
+        const varying bool vEdge = iv > 0 && st.y - (float)iv < sUdimEdge;
+        if (uEdge && UDIM_TEXTURE_hasTile(tx, iu - 1, iv)) {
+            --iu;
+        } else if (vEdge && UDIM_TEXTURE_hasTile(tx, iu, iv - 1)) {
+            --iv;
+        } else if (uEdge && vEdge && UDIM_TEXTURE_hasTile(tx, iu - 1, iv - 1)) {
+            --iu;
+            --iv;
+        }
+    }
+    return iu + iv * 10;
 }
 
 Col4f

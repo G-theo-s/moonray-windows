@@ -15,6 +15,10 @@
 #include <sstream>
 #include <string>
 
+#ifdef _WIN32
+#include <dlfcn.h>
+#endif
+
 // These utility functions all follow the same pattern: fill in Optix struct(s),
 // call optix API function, handle errors.  The functions condense Optix's
 // verbose low-level API into something much easier to read in the main GPUAccelerator
@@ -31,6 +35,26 @@ getNVIDIADriverVersion(int* major, int* minor)
     *major = 0;
     *minor = 0;
     bool success = false;
+#ifdef _WIN32
+    // No /sys/module/nvidia on Windows: ask NVML, which ships with the driver (nvml.dll).
+    // nvmlReturn_t is an int enum, NVML_SUCCESS == 0.
+    void* nvml = dlopen("nvml.dll", RTLD_NOW);
+    if (nvml != NULL) {
+        typedef int (*NvmlInitFn)();
+        typedef int (*NvmlDriverVersionFn)(char*, unsigned int);
+        const NvmlInitFn nvmlInit = reinterpret_cast<NvmlInitFn>(dlsym(nvml, "nvmlInit_v2"));
+        const NvmlDriverVersionFn nvmlDriverVersion =
+            reinterpret_cast<NvmlDriverVersionFn>(dlsym(nvml, "nvmlSystemGetDriverVersion"));
+        const NvmlInitFn nvmlShutdown = reinterpret_cast<NvmlInitFn>(dlsym(nvml, "nvmlShutdown"));
+        if (nvmlInit && nvmlDriverVersion && nvmlShutdown && nvmlInit() == 0) {
+            char version[96] = {0};
+            success = nvmlDriverVersion(version, sizeof(version)) == 0 &&
+                      sscanf(version, "%d.%d", major, minor) == 2;
+            nvmlShutdown();
+        }
+        dlclose(nvml);
+    }
+#else
     FILE *fp = fopen("/sys/module/nvidia/version", "r");
     if (fp != NULL) {
         if (fscanf(fp, "%d.%d", major, minor) == 2) {
@@ -38,6 +62,7 @@ getNVIDIADriverVersion(int* major, int* minor)
         }
         fclose(fp);
     }
+#endif
     return success;
 }
 

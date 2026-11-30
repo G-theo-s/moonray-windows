@@ -76,6 +76,7 @@ target_sources(${component}
 set_property(TARGET ${component}
     PROPERTY PUBLIC_HEADER
         AttributeKey.h
+        ShadingDllData.h
         Attributes.h
         AttributeTable.h
         BasicTexture.h
@@ -109,12 +110,25 @@ target_include_directories(${component}
         $<INSTALL_INTERFACE:include>
 )
 
+if(WIN32)
+    # The shading_eval_ispc objects are part of this DLL on Windows (see ispc/CMakeLists.txt);
+    # shading_eval_ispc itself forwards to this target, so linking it here would be a cycle.
+    # Linking an OBJECT library puts its objects into this DLL (only this one, not consumers).
+    # shading_ispc is merged the same way (it also calls back into this library).
+    target_link_libraries(${component} PRIVATE ${SHADING_ISPC_WINDOWS_OBJLIBS})
+    target_link_libraries(${component} PUBLIC OpenImageIO::OpenImageIO)
+    set(_shading_eval_ispc_link "")
+    set(_shading_ispc_link "")
+else()
+    set(_shading_eval_ispc_link ${PROJECT_NAME}::shading_eval_ispc)
+    set(_shading_ispc_link ${PROJECT_NAME}::shading_ispc)
+endif()
 target_link_libraries(${component}
     PUBLIC
         ${PROJECT_NAME}::common_file_resource
         ${PROJECT_NAME}::common_mcrt_util
-        ${PROJECT_NAME}::shading_eval_ispc
-        ${PROJECT_NAME}::shading_ispc
+        ${_shading_eval_ispc_link}
+        ${_shading_ispc_link}
         ${PROJECT_NAME}::texturing_sampler
         SceneRdl2::scene_rdl2
 )

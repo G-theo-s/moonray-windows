@@ -288,9 +288,9 @@ ImageMap::sample(const scene_rdl2::rdl2::Map *self, moonray::shading::TLState *t
             return;
         }
 
-        // take fractional parts of st
-        st.x = st.x - int(st.x);
-        st.y = st.y - int(st.y);
+        // st local to the chosen tile (not int(st): an edge sample can belong to the lower tile)
+        st.x = st.x - float(udim % 10);
+        st.y = st.y - float(udim / 10);
     }
 
     // Rotate coords and derivatives.

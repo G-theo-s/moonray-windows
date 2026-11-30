@@ -9,17 +9,32 @@
 #ifdef __APPLE__
 #include <libproc.h>
 #include <mach/mach_time.h>
-#endif 
+#endif
+#ifdef _WIN32
+// Windows has no /proc: process times, memory and I/O come from the Win32 process API
+#include <winport_win32.h>
+#include <psapi.h>
+#endif
 
 namespace moonray {
 
 namespace util {
+
+#ifdef _WIN32
+static int64
+fileTimeTo100ns(const FILETIME &t)
+{
+    return (static_cast<int64>(t.dwHighDateTime) << 32) | t.dwLowDateTime;
+}
+#endif
 
 int64
 ProcessUtilization::getUserSeconds(const ProcessUtilization &start) const
 {
 #ifdef __APPLE__
     return (this->userTime - start.userTime) / 1E9; // Nano to Sec
+#elif defined(_WIN32)
+    return (this->userTime - start.userTime) / 10000000; // 100 ns to Sec
 #else
     return (this->userTime - start.userTime) / sysconf(_SC_CLK_TCK);
 #endif 
@@ -30,6 +45,8 @@ ProcessUtilization::getSystemSeconds(const ProcessUtilization &start) const
 {
 #ifdef __APPLE__
     return (this->systemTime - start.systemTime) / 1E9; // Nano to Sec
+#elif defined(_WIN32)
+    return (this->systemTime - start.systemTime) / 10000000; // 100 ns to Sec
 #else
     return (this->systemTime - start.systemTime) / sysconf(_SC_CLK_TCK);
 #endif 
@@ -37,7 +54,7 @@ ProcessUtilization::getSystemSeconds(const ProcessUtilization &start) const
 
 ProcessStats::ProcessStats()
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(_WIN32)
     // Don't need to try to open /proc
 #else
     mStatmFile.open("/proc/self/statm");
@@ -56,6 +73,13 @@ ProcessStats::getBytesRead() const
 #ifdef __APPLE__
 
     // TODO: figure a way to gets the process bytes read
+
+#elif defined(_WIN32)
+
+    IO_COUNTERS io;
+    if (GetProcessIoCounters(GetCurrentProcess(), &io)) {
+        bytesRead = static_cast<int64>(io.ReadTransferCount);
+    }
 
 #else
     mReadIOMutex.lock();
@@ -95,6 +119,13 @@ ProcessStats::getProcessMemory() const
         currentMemoryUsage = info.pti_resident_size; // Already in bytes
     }
     mMemoryReadMutex.unlock();
+
+#elif defined(_WIN32)
+
+    PROCESS_MEMORY_COUNTERS memory;
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory))) {
+        currentMemoryUsage = static_cast<int64>(memory.WorkingSetSize); // resident, like statm
+    }
 
 #else
 
@@ -150,6 +181,16 @@ ProcessStats::getProcessUtilization() const
         result.systemTime = (info.pti_total_system) * timebase_info.numer / timebase_info.denom; // Nanosecs
     }
     mSystemUtilMutex.unlock();
+
+#elif defined(_WIN32)
+
+    result.userTime = 0;
+    result.systemTime = 0;
+    FILETIME creation, exit, kernel, user;
+    if (GetProcessTimes(GetCurrentProcess(), &creation, &exit, &kernel, &user)) {
+        result.userTime = fileTimeTo100ns(user);       // 100 ns units
+        result.systemTime = fileTimeTo100ns(kernel);
+    }
 
 #else
 

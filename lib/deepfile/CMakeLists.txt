@@ -57,6 +57,8 @@ SConscript_Stub(${component})
 
 # Set standard compile/link options
 Moonray_cxx_compile_definitions(${component})
+# OpenDCX's DcxAPI.h exports with dllexport only when DWA_OPENDCX_EXPORTS is set (Windows).
+target_compile_definitions(${component} PRIVATE $<$<PLATFORM_ID:Windows>:DWA_OPENDCX_EXPORTS>)
 Moonray_cxx_compile_features(${component})
 Moonray_cxx_compile_options(${component})
 Moonray_link_options(${component})

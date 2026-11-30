@@ -26,8 +26,8 @@
 namespace moonray {
 
 namespace geom {
-class BakedMesh;
-class BakedCurves;
+struct BakedMesh;
+struct BakedCurves;
 
 namespace internal {
 class VolumeAssignmentTable;

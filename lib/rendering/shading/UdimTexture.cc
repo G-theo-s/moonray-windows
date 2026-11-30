@@ -38,6 +38,7 @@ namespace shading {
 struct TextureOpt;
 
 static const int sMaxUdim = 10;
+static const float sUdimEdge = 1e-4f; // UV distance treated as "on the tile edge"
 static const int sUdimStart = 1001;
 
 namespace {
@@ -405,9 +406,21 @@ public:
         return mIspc.mIsValid;
     }
 
-    int
-    computeUdim(const shading::TLState *tls, const float u, const float v) const
+    bool
+    hasTile(const int iu, const int iv) const
     {
+        const int udim = iu + iv * sMaxUdim;
+        return iu >= 0 && iu < sMaxUdim && iv >= 0 && udim < mNumTextures && mTextureHandles[udim] != nullptr;
+    }
+
+    int
+    computeUdim(const shading::TLState *tls, float u, float v) const
+    {
+        // A coordinate ON a tile edge (UVs authored at exactly 1.0 / 2.0, a 0-1 quad) or a hair
+        // outside it (barycentric round-off) belongs to the tile that exists on that edge, not to
+        // the missing neighbour. Callers take the local coordinate from the returned tile.
+        if (u < 0.f && u > -sUdimEdge) u = 0.f;
+        if (v < 0.f && v > -sUdimEdge) v = 0.f;
         if (u < 0.f || u > sMaxUdim) {
             logEvent(mErrorUdimOutOfRangeU);
             return -1;
@@ -416,7 +429,21 @@ public:
             logEvent(mErrorUdimOutOfRangeV);
             return -1;
         }
-        return int(u) + int(v) * sMaxUdim;
+        int iu = int(u);
+        int iv = int(v);
+        if (!hasTile(iu, iv)) {
+            const bool uEdge = iu > 0 && u - float(iu) < sUdimEdge;
+            const bool vEdge = iv > 0 && v - float(iv) < sUdimEdge;
+            if (uEdge && hasTile(iu - 1, iv)) {
+                --iu;
+            } else if (vEdge && hasTile(iu, iv - 1)) {
+                --iv;
+            } else if (uEdge && vEdge && hasTile(iu - 1, iv - 1)) {
+                --iu;
+                --iv;
+            }
+        }
+        return iu + iv * sMaxUdim;
     }
 
     const ispc::UDIM_TEXTURE_Data& getUdimTextureData() const {
