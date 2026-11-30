@@ -160,9 +160,11 @@ public:
     static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sdPds;
     static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sRefdPds;
     static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sdPdt;
-    static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sVelocity;      // primitive specified velocity attribute
+    // primitive specified velocity attribute
+    static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sVelocity;
     static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sP0;            // P at first time step
-    static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sAcceleration;  // primitive specified acceleration attribute
+    // primitive specified acceleration attribute
+    static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Vec3f> sAcceleration;
     static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceObjectTransform;
     static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel0;
     static MOONRAY_SHADING_DATA_API TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel1;

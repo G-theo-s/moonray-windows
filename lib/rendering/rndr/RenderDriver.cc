@@ -74,7 +74,13 @@ extern "C" bool isRenderCanceled()
 }
 #if defined(_WIN32)
 extern "C" void moonray_pbr_setRenderCanceledCallback(bool (*impl)());
-namespace { struct RegisterRenderCanceled { RegisterRenderCanceled() { moonray_pbr_setRenderCanceledCallback(&isRenderCanceledRndr); } } sRegisterRenderCanceled; }
+namespace {
+// hands isRenderCanceledRndr to the pbr library when this library loads
+struct RegisterRenderCanceled
+{
+    RegisterRenderCanceled() { moonray_pbr_setRenderCanceledCallback(&isRenderCanceledRndr); }
+} sRegisterRenderCanceled;
+} // namespace
 #endif
 
 namespace moonray {
