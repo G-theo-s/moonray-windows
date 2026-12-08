@@ -12,6 +12,7 @@
 #include <scene_rdl2/render/util/StrUtil.h>
 #include <scene_rdl2/render/util/Strings.h>
 #include <scene_rdl2/render/util/LuaScriptRunner.h>
+#include <filesystem>
 #include <fstream>
 
 #include <algorithm>            // clamp
@@ -579,9 +580,13 @@ ImageWriteCacheTmpFileItem::renameFile(const std::string &dstName, std::string &
     MNRY_ASSERT(!dstName.empty() && errMsg.empty());
 
     std::string srcName = genCopyDestName(dstName);
-    if (rename(srcName.c_str(), dstName.c_str()) == -1) {
+    // std::filesystem::rename replaces an existing dstName on every platform, as POSIX rename() does
+    // (the Windows C runtime rename() fails when the destination exists)
+    std::error_code ec;
+    std::filesystem::rename(srcName, dstName, ec);
+    if (ec) {
         errMsg = scene_rdl2::util::buildString("Failed to rename from '", srcName.c_str(), "' to '",
-                                   dstName.c_str(), "' ", strerror(errno));
+                                   dstName.c_str(), "' ", ec.message());
         return false;
     }
 

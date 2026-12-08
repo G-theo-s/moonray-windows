@@ -102,6 +102,7 @@ SceneSetup::shade()
          const moonray::shading::Statev* state,
          scene_rdl2::rdl2::Bsdfv* bsdfv,
          moonray::shading::BsdfBuilderv* bsdfBuilderv,
+         const scene_rdl2::rdl2::SceneObject* objPtr,
          SIMD_MASK_TYPE implicitMask);
 
     // Initialize the BsdfBuilderv's (and the Bsdfv's) by calling ispc
@@ -110,7 +111,8 @@ SceneSetup::shade()
     // * moonray::shading::TLState -> ispc::ShadingTLState
     // * moonray::shading::State   -> ispc::State
     BsdfBuilderArrayInitFuncv initBsdfBuilderArray = (BsdfBuilderArrayInitFuncv)ispc::getBsdfBuilderInitFunc();
-    initBsdfBuilderArray(tls, 1, statev, reinterpret_cast<scene_rdl2::rdl2::Bsdfv*>(bsdfv), builderv, scene_rdl2::util::sAllOnMask);
+    initBsdfBuilderArray(tls, 1, statev, reinterpret_cast<scene_rdl2::rdl2::Bsdfv*>(bsdfv), builderv, mMaterial,
+                         scene_rdl2::util::sAllOnMask);
     mMaterial->shadev(tls, 1, reinterpret_cast<const scene_rdl2::rdl2::Statev *>(statev), reinterpret_cast<scene_rdl2::rdl2::BsdfBuilderv *>(builderv));
     CPPUNIT_ASSERT(bsdfv->mNumLobes == 1); // evalColor
     return bsdfv;

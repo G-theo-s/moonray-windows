@@ -15,6 +15,7 @@
 #include <scene_rdl2/render/util/TimeUtil.h>
 
 #include <cstdlib>              // getenv, EXIT_SUCCESS
+#include <filesystem>           // rename
 #include <iomanip>              // std::put_time
 #ifndef __APPLE__
 #include <malloc.h>             // malloc_trim
@@ -497,7 +498,10 @@ ImageWriteDriver::updateTmpDirControlFile()
     tmpFile << timeStampStr;
     tmpFile.close();
 
-    if (std::rename(mTmpDirControlFileNameTmp.c_str(), mTmpDirControlFileName.c_str()) != 0) return false;
+    // replaces an existing control file on every platform (the Windows C runtime rename() does not)
+    std::error_code ec;
+    std::filesystem::rename(mTmpDirControlFileNameTmp, mTmpDirControlFileName, ec);
+    if (ec) return false;
 
     {
         std::ostringstream ostr;

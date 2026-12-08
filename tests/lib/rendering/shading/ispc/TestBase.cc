@@ -54,6 +54,7 @@ TestBase::shade()
          const shading::Statev* state,
          scene_rdl2::rdl2::Bsdfv* bsdfv,
          shading::BsdfBuilderv* bsdfBuilderv,
+         const scene_rdl2::rdl2::SceneObject* objPtr,
          SIMD_MASK_TYPE implicitMask);
 
     // Initialize the BsdfBuilderv's (and the Bsdfv's) by calling ispc
@@ -62,7 +63,8 @@ TestBase::shade()
     // * shading::TLState -> ispc::ShadingTLState
     // * shading::State   -> ispc::State
     BsdfBuilderArrayInitFuncv initBsdfBuilderArray = (BsdfBuilderArrayInitFuncv)ispc::getBsdfBuilderInitFunc();
-    initBsdfBuilderArray(tls, 1, statev, reinterpret_cast<scene_rdl2::rdl2::Bsdfv*>(bsdfv), builderv, scene_rdl2::util::sAllOnMask);
+    initBsdfBuilderArray(tls, 1, statev, reinterpret_cast<scene_rdl2::rdl2::Bsdfv*>(bsdfv), builderv, material,
+                         scene_rdl2::util::sAllOnMask);
 
     material->shadev(tls, 1, reinterpret_cast<const scene_rdl2::rdl2::Statev *>(statev), reinterpret_cast<scene_rdl2::rdl2::BsdfBuilderv *>(builderv));
     CPPUNIT_ASSERT(bsdfv->mNumLobes == 2);

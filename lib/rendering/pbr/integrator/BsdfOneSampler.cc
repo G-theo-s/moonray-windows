@@ -245,27 +245,31 @@ BsdfOneSamplervOneLane::BsdfOneSamplervOneLane(const shading::Bsdfv &bsdfv, cons
 scene_rdl2::math::Color
 BsdfOneSamplervOneLane::eval(const scene_rdl2::math::Vec3f &wi, float &pdf, LobesContribution *lobesContribution) const
 {
-    const ispc::Col3f c = BsdfOneSamplerv_eval(&mBsampler,
-                                               reinterpret_cast<const ispc::Vec3f &>(wi),
-                                               pdf,
-                                               reinterpret_cast<ispc::LobesContribution *>(lobesContribution),
-                                               mLane);
-    return *reinterpret_cast<const scene_rdl2::math::Color *>(&c);
+    scene_rdl2::math::Color c;
+    BsdfOneSamplerv_eval(&mBsampler,
+                         reinterpret_cast<const ispc::Vec3f &>(wi),
+                         pdf,
+                         reinterpret_cast<ispc::LobesContribution *>(lobesContribution),
+                         mLane,
+                         reinterpret_cast<ispc::Col3f &>(c));
+    return c;
 }
 
 scene_rdl2::math::Color
 BsdfOneSamplervOneLane::sample(float r0, float r1, float r2, scene_rdl2::math::Vec3f &wi, float &pdf,
                                LobesContribution *lobesContribution) const
 {
-    const ispc::Col3f c = BsdfOneSamplerv_sample(&mBsampler,
-                                                 r0,
-                                                 r1,
-                                                 r2,
-                                                 reinterpret_cast<ispc::Vec3f &>(wi),
-                                                 pdf,
-                                                 reinterpret_cast<ispc::LobesContribution *>(lobesContribution),
-                                                 mLane);
-    return *reinterpret_cast<const scene_rdl2::math::Color *>(&c);
+    scene_rdl2::math::Color c;
+    BsdfOneSamplerv_sample(&mBsampler,
+                           r0,
+                           r1,
+                           r2,
+                           reinterpret_cast<ispc::Vec3f &>(wi),
+                           pdf,
+                           reinterpret_cast<ispc::LobesContribution *>(lobesContribution),
+                           mLane,
+                           reinterpret_cast<ispc::Col3f &>(c));
+    return c;
 }
 
 } // namespace pbr

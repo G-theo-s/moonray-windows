@@ -281,14 +281,18 @@ BsdfOneSamplerv_init(varying BsdfOneSampler * uniform bSampler,
     }
 }
 
-export uniform Color
+// The color is returned through a reference rather than by value: ISPC returns a small struct in
+// registers, which does not match the Microsoft x64 calling convention used by the C++ caller on
+// Windows (a hidden result pointer that shifts every argument).
+export void
 #pragma ignore warning(all)
 BsdfOneSamplerv_eval(const varying BsdfOneSampler * uniform bSampler,
                      const uniform Vec3f &wi,
                      uniform float &pdf,
 #pragma ignore warning(all)
                      uniform LobesContribution * uniform lobesContribution,
-                     uniform int lane)
+                     uniform int lane,
+                     uniform Color &f)
 {
     Color fv;
     float pdfv;
@@ -299,15 +303,12 @@ BsdfOneSamplerv_eval(const varying BsdfOneSampler * uniform bSampler,
     }
 
     pdf = extract(pdfv, lane);
-    uniform Color f;
     f.r = extract(fv.r, lane);
     f.g = extract(fv.g, lane);
     f.b = extract(fv.b, lane);
-
-    return f;
 }
 
-export uniform Color
+export void
 #pragma ignore warning(all)
 BsdfOneSamplerv_sample(const varying BsdfOneSampler * uniform bSampler,
                        uniform float r1, uniform float r2, uniform float r3,
@@ -315,7 +316,8 @@ BsdfOneSamplerv_sample(const varying BsdfOneSampler * uniform bSampler,
                        uniform float &pdf,
 #pragma ignore warning(all)
                        uniform LobesContribution * uniform lobesContribution,
-                       uniform int lane)
+                       uniform int lane,
+                       uniform Color &f)
 {
     const float r1v = r1;
     const float r2v = r2;
@@ -332,11 +334,8 @@ BsdfOneSamplerv_sample(const varying BsdfOneSampler * uniform bSampler,
     wi.y = extract(wiv.y, lane);
     wi.z = extract(wiv.z, lane);
     pdf = extract(pdfv, lane);
-    uniform Color f;
     f.r = extract(fv.r, lane);
     f.g = extract(fv.g, lane);
     f.b = extract(fv.b, lane);
-
-    return f;
 }
 

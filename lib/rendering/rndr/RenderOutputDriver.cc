@@ -29,6 +29,7 @@
 
 #include <exception>
 #include <stdlib.h>
+#include <unistd.h> // getpid
 #include <unordered_map>
 #include <vector>
 
@@ -484,7 +485,9 @@ RenderOutputDriver::Impl::Impl(const RenderContext *renderContext) :
         //
         // check temporary directory and create it it doesn't exist
         //
-        std::string testFile = vars.getTmpDir() + "/__TMPDIR_ACCESS_TEST__";
+        // one test file per process: renders running at the same time must not share it (on Windows a
+        // file being deleted by one process cannot be created by another)
+        std::string testFile = vars.getTmpDir() + "/__TMPDIR_ACCESS_TEST__" + std::to_string(getpid());
         if (!scene_rdl2::util::writeTest(testFile, true)) {
             throw std::runtime_error(std::string("Could not access temporary directory:") +
                                      vars.getTmpDir());

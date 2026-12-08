@@ -75,6 +75,17 @@ target_sources(${target}
         ${ISPC_TARGET_OBJECTS}
 )
 
+# The tests read sampler tables that rendering_pbr defines as plain extern data, from ISPC code and
+# from inline functions. ISPC cannot import data from a DLL, and these declarations do not import it,
+# so on Windows the tests define their own copy of those tables.
+if (WIN32)
+    target_sources(${target}
+        PRIVATE
+            ${PROJECT_SOURCE_DIR}/lib/rendering/pbr/sampler/Moebius.cc
+            ${PROJECT_SOURCE_DIR}/lib/rendering/pbr/sampler/PixelScramble.cc
+    )
+endif()
+
 target_include_directories(${target}
     PRIVATE
         $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
@@ -139,7 +150,12 @@ set(pathList "")
 foreach(dsoTarget ${dsoTargets})
     list(APPEND pathList $<TARGET_FILE_DIR:${dsoTarget}>)
 endforeach()
-list(JOIN pathList ":" rdl2DsoPath)
+if(WIN32)
+    # ':' would split the drive letters there; the build copies every DSO into one folder instead
+    set(rdl2DsoPath "${CMAKE_BINARY_DIR}/rdl2dso")
+else()
+    list(JOIN pathList ":" rdl2DsoPath)
+endif()
 
 # The final path is passed via compiler definition to the sources
 target_compile_definitions(${target}
