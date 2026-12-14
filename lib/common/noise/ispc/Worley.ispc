@@ -571,6 +571,12 @@ checkCell(const uniform NOISE_Worley * uniform n,
                                worleyNormal,
                                hash);
             } else {
+                // Stop if we have reached the maximum size of the array
+                // which is ispc::NOISE_WORLEY_MAX_SEARCH_POINTS
+                if (currIndex == endIndex) {
+                    break;
+                }
+
                 // Copy the data to the current array position.
                 // The points are sorted later
                 worleyPoints[currIndex].position = position;
@@ -582,12 +588,6 @@ checkCell(const uniform NOISE_Worley * uniform n,
                 worleyPoints[currIndex].gradient = gradient;
                 worleyPoints[currIndex].normal = worleyNormal;
                 worleyPoints[currIndex].styleIndex = styleIndex;
-
-                // Stop if we have reached the maximum size of the array
-                // which is ispc::NOISE_WORLEY_MAX_SEARCH_POINTS
-                if (currIndex == endIndex) {
-                    break;
-                }
 
                 currIndex++;
             }

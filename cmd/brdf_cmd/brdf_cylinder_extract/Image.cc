@@ -47,8 +47,8 @@ Image::Image(const std::string &filename)
     // Flip the buffer: our frame buffers are upside down compared to what
     // OIIO is giving us.
     imageSpec.format = OIIO::TypeDesc::FLOAT;
-    OIIO::ImageBuf source("source", imageSpec, tmpBuffer);
-    OIIO::ImageBuf flipped("flipped", imageSpec, mPixels);
+    OIIO::ImageBuf source(imageSpec, tmpBuffer);
+    OIIO::ImageBuf flipped(imageSpec, mPixels);
     if (!OIIO::ImageBufAlgo::flip(flipped, source)) {
         delete [] tmpBuffer;
         throw scene_rdl2::except::IoError("Cannot flip image");
@@ -73,7 +73,7 @@ Image::saveAs(const std::string &filename) const
 
     // Flip the buffer: our frame buffers are upside down compared to what
     // OIIO is expecting.
-    OIIO::ImageBuf srcBuffer(filename, spec, mPixels);
+    OIIO::ImageBuf srcBuffer(spec, mPixels);
     OIIO::ImageBuf flippedBuffer(filename, spec);
     OIIO::ImageBufAlgo::flip(flippedBuffer, srcBuffer);
 

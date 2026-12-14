@@ -14,18 +14,11 @@ target_sources(${target}
         test_wait.cc
 )
 
-if (NOT WIN32) # Windows threads and atomics need no library
-    set(PlatformSpecificLibs pthread)
-    if (NOT IsDarwinPlatform)
-        list(APPEND PlatformSpecificLibs atomic)
-    endif()
-endif()
-
 target_link_libraries(${target}
     PRIVATE
         Moonray::common_mcrt_util
+        $<$<NOT:$<PLATFORM_ID:Windows>>:pthread>  # Windows threads need no library
         SceneRdl2::pdevunit
-        ${PlatformSpecificLibs}
 )
 
 # Set standard compile/link options

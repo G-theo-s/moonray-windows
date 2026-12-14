@@ -14,12 +14,6 @@
 #include <moonray/rendering/mcrt_common/ProfileAccumulatorHandles.h>
 #include <moonray/rendering/texturing/sampler/TextureSampler.h>
 
-#ifdef __ARM_NEON__
-// This works around OIIO including x86 based headers due to detection of SSE
-// support due to sse2neon.h being included elsewhere
-#define __IMMINTRIN_H
-#define __NMMINTRIN_H
-#endif
 #include <OpenImageIO/texture.h>
 
 #include <tbb/blocked_range.h>
@@ -416,9 +410,9 @@ public:
     int
     computeUdim(const shading::TLState *tls, float u, float v) const
     {
-        // A coordinate ON a tile edge (UVs authored at exactly 1.0 / 2.0, a 0-1 quad) or a hair
-        // outside it (barycentric round-off) belongs to the tile that exists on that edge, not to
-        // the missing neighbour. Callers take the local coordinate from the returned tile.
+        // A coordinate on a tile edge (e.g. UVs authored at exactly 1.0), or just outside it from
+        // round-off, belongs to the tile that exists on that edge, not to the missing neighbour.
+        // Callers take local coordinates from the returned tile.
         if (u < 0.f && u > -sUdimEdge) u = 0.f;
         if (v < 0.f && v > -sUdimEdge) v = 0.f;
         if (u < 0.f || u > sMaxUdim) {

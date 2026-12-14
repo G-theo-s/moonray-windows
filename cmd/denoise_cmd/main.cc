@@ -9,16 +9,6 @@
 #include <scene_rdl2/render/util/Args.h>
 #include <scene_rdl2/render/util/Files.h>
 
-#ifdef __ARM_NEON__
-// This works around OIIO including x86 based headers due to detection of SSE
-// support due to sse2neon.h being included elsewhere
-#define __IMMINTRIN_H
-#define __NMMINTRIN_H
-#define OIIO_NO_SSE 1
-#define OIIO_NO_AVX 1
-#define OIIO_NO_AVX2 1
-#endif
-
 #include <OpenImageIO/imageio.h>
 #include <OpenImageIO/imagebuf.h>
 #include <OpenImageIO/imagebufalgo.h>
@@ -83,8 +73,8 @@ readImage(const std::string &filename, scene_rdl2::fb_util::RenderBuffer *buffer
     imageSpec.format = OIIO::TypeDesc::FLOAT;
     OIIO::ImageSpec finalmageSpec = imageSpec;
     finalmageSpec.nchannels = 4;
-    OIIO::ImageBuf source("source", imageSpec, tmpBuffer.data());
-    OIIO::ImageBuf flipped("flipped", finalmageSpec, buffer->getData());
+    OIIO::ImageBuf source(imageSpec, tmpBuffer.data());
+    OIIO::ImageBuf flipped(finalmageSpec, buffer->getData());
     if (!OIIO::ImageBufAlgo::flip(flipped, source)) {
         throw scene_rdl2::except::IoError("Cannot flip image");
     }
@@ -118,7 +108,7 @@ writeImage(const std::string &filename, scene_rdl2::fb_util::RenderBuffer *buffe
 
     // Flip the buffer: our frame buffers are upside down compared to what
     // OIIO is expecting.
-    OIIO::ImageBuf srcBuffer(filename, inputSpec, buffer->getData());
+    OIIO::ImageBuf srcBuffer(inputSpec, buffer->getData());
     OIIO::ImageBuf flippedBuffer(filename, outputImageSpec);
     OIIO::ImageBufAlgo::flip(flippedBuffer, srcBuffer);
 

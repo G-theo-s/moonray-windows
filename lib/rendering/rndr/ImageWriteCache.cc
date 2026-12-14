@@ -530,8 +530,17 @@ ImageWriteCacheTmpFileItem::copyFile(const std::string &dstName, std::string &er
         return false;
     }
 #else
+#ifdef _WIN32
+    // sizes in struct stat and off_t have 32 bits there
+    using Offset = long long;
+    struct _stat64 stat_src;
+    const int statResult = _fstat64(mTmpFileFd, &stat_src);
+#else
+    using Offset = off_t;
     struct stat stat_src;
-    if (fstat(mTmpFileFd, &stat_src) == -1) {
+    const int statResult = fstat(mTmpFileFd, &stat_src);
+#endif
+    if (statResult == -1) {
         close(dstFd);
         errMsg = scene_rdl2::util::buildString("Could not get tmpFile size for '",
                                    copyDestName.c_str(), "' ", strerror(errno));
@@ -541,7 +550,7 @@ ImageWriteCacheTmpFileItem::copyFile(const std::string &dstName, std::string &er
     size_t sendSize = stat_src.st_size;
     size_t sentSize = 0;
     while (sendSize > 0) {
-        off_t pos = sentSize;
+        Offset pos = sentSize;
         ssize_t size = sendfile(dstFd, mTmpFileFd, &pos, sendSize);
         if (size == -1) {
             close(dstFd);

@@ -41,10 +41,7 @@ private:
     class NormalMap
     {
     public:
-        NormalMap()
-#           if OIIO_VERSION < OIIO_MAKE_VERSION(3,0,0)
-            : mTextureHandle(nullptr)
-#           endif
+        NormalMap() : mTextureHandle(nullptr)
         {
         }
 

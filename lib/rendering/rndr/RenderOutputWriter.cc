@@ -13,6 +13,8 @@
 #include <scene_rdl2/render/util/StrUtil.h>
 #include <scene_rdl2/render/util/Strings.h>
 
+#include <algorithm>
+
 // Useful runtime verify for single float to half float conversion for ImageWriteCache
 //#define RUNTIME_VERIFY_FTOH
 
@@ -863,6 +865,12 @@ RenderOutputWriter::addOiioImageSpec(const ImageWriteCacheImageSpec* imgSpec,
                  chanFormats.push_back(calcOIIOChanFormat(itr));
              }
              specs.back().channelformats = chanFormats;
+             // OpenImageIO 3.1 ignores channelformats when they are all the same
+             if (!chanFormats.empty() &&
+                 std::all_of(chanFormats.begin(), chanFormats.end(),
+                             [&](const OIIO::TypeDesc& format) { return format == chanFormats.front(); })) {
+                 specs.back().format = chanFormats.front();
+             }
              specs.back().channelnames = chanNames;
 
              if (!name.empty()) {

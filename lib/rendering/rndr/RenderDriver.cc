@@ -642,19 +642,29 @@ RenderDriver::setProcCpuAffinity(TLSInitParams& tlsInitParams)
     }
 }
 
+#if defined(_WIN32)
+// True once ExitProcess has started ending the other threads
+static bool
+processIsExiting()
+{
+    using Query = unsigned char (__stdcall*)();
+    static const Query query = reinterpret_cast<Query>(
+        ::GetProcAddress(::GetModuleHandleW(L"ntdll.dll"), "RtlDllShutdownInProgress"));
+    return query && query();
+}
+#endif
+
 RenderDriver::~RenderDriver()
 {
 #if defined(_WIN32)
     // ExitProcess terminates every other thread BEFORE DLL static destructors run (Linux runs them with
-    // the threads alive). A render thread that is gone without reaching DEAD was killed by process exit:
-    // the TBB workers are gone too, so no teardown can run safely - the OS reclaims everything.
-    if (mRenderThread.joinable() &&
-        ::WaitForSingleObject(static_cast<HANDLE>(mRenderThread.native_handle()), 0) == WAIT_OBJECT_0) {
-        const RenderThreadState s = mRenderThreadState.get();
-        if (s != RenderThreadState::UNINITIALIZED && s != RenderThreadState::DEAD) {
-            mRenderThread.detach();
-            return;
-        }
+    // the threads alive). A render thread that did not reach DEAD was killed by process exit: the TBB
+    // workers are gone too, so no teardown can run safely - the OS reclaims everything. This includes a
+    // thread killed during its own startup, still UNINITIALIZED (scene load errors). The thread's handle
+    // may be signaled only later on a busy machine, so it is not what tells that the process is exiting.
+    if (mRenderThread.joinable() && processIsExiting() && mRenderThreadState.get() != RenderThreadState::DEAD) {
+        mRenderThread.detach();
+        return;
     }
 #endif
     stopFrame();

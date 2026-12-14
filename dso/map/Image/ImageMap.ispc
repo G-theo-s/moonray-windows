@@ -220,7 +220,7 @@ sample(const uniform Map* uniform map,
                               me->mUdimTexture->mFatalColor.b);
         }
 
-        // st local to the chosen tile (not int(st): an edge sample can belong to the lower tile)
+        // coordinates local to the tile computeUdim chose
         st.x = st.x - (float)(udim % 10);
         st.y = st.y - (float)(udim / 10);
     }

@@ -401,13 +401,16 @@ set(ISPC_TARGET_OBJECTS
         ${shading_ispc_10_target_objects}
         ${eval_attribute_debug_hack_ispc_target_objects})
 
+if(WIN32)
+    set(ISPC_TARGET_OBJECTS "") # rendering_shading links the object libraries themselves (see the end of this file)
+endif()
 target_sources(${_si}
     PRIVATE
         BsdfLabels.cc
         bsdf/BsdfUtil.cc
         Shadingv.cc
         # pull in our ispc object files
-        $<$<NOT:$<PLATFORM_ID:Windows>>:${ISPC_TARGET_OBJECTS}>
+        ${ISPC_TARGET_OBJECTS}
 )
 
 set_property(TARGET ${_si}

@@ -36,8 +36,7 @@ UDIM_TEXTURE_hasTile(const uniform UDIM_TEXTURE_Data * uniform tx, varying int i
     return iu >= 0 && iu < 10 && iv >= 0 && udim < tx->mNumTextures && tx->mTextureHandles[udim] != 0;
 }
 
-// Same rules as UdimTexture::Impl::computeUdim: a coordinate on a tile edge (or a hair outside it)
-// belongs to the tile that exists on that edge; callers take the local coordinate from the result.
+// Same rules as computeUdim in UdimTexture.cc.
 int
 UDIM_TEXTURE_compute_udim(
     const uniform UDIM_TEXTURE_Data * uniform tx,

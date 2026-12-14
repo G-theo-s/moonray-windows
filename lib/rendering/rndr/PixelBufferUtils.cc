@@ -148,7 +148,7 @@ readPixelBuffer(Buffer& buf, const std::string& filename,
         throw scene_rdl2::except::IoError("Cannot read image file: \"" + filename +
                   "\" (" + in->geterror() + ")");
     }
-    OIIO::ImageBuf source("source", imageSpec, tmpBufferSrc);
+    OIIO::ImageBuf source(imageSpec, tmpBufferSrc);
 
     detail::BufferTraits<Buffer> traits;
 
@@ -229,7 +229,7 @@ readPixelBuffer(Buffer& buf, const std::string& filename,
     // Flip the buffer: our frame buffers are upside down compared to what
     // OIIO is giving us.
     OIIO::ImageSpec imageSpecFlipped(finalImageWidth, finalImageHeight, traits.numChannels, traits.oiioType);
-    OIIO::ImageBuf flipped("flipped", imageSpecFlipped, data);
+    OIIO::ImageBuf flipped(imageSpecFlipped, data);
     if (!OIIO::ImageBufAlgo::flip(flipped, source)) {
         free(tmpBufferSrc);
         throw scene_rdl2::except::IoError("Cannot flip image \"" + filename + "\"");
@@ -282,7 +282,7 @@ writePixelBuffer(const Buffer& buf, const std::string& filename, const scene_rdl
     // OIIO is expecting). This must be done in a coordinate system relative
     // to the region window, where top left corner is 0,0 and bottom right is
     // buf.getWidth, buf.getHeight.
-    OIIO::ImageBuf srcBuffer(filename, srcSpec, traits.castTo(buf));
+    OIIO::ImageBuf srcBuffer(srcSpec, traits.castTo(buf));
     OIIO::ImageBuf flippedBuffer(filename, srcSpec);
     OIIO::ImageBufAlgo::flip(flippedBuffer, srcBuffer);
 

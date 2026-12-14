@@ -838,7 +838,7 @@ ImageDistribution::init(const std::string &mapFilename,
 
         // Temp workaround: 1x1 mip levels cause problems.
         // TODO: solve the problems and remove this workaround!
-        if (inputLevelWidth == 1 && inputLevelHeight == 1) {
+        if (mipLevel > 0 && inputLevelWidth == 1 && inputLevelHeight == 1) {
             // every standard .tx (maketx, TextureCache) ends at 1x1: skipping it is the normal path,
             // so not a warning on every textured-light render
             Logger::debug("1x1 mip level not supported at present");
@@ -928,8 +928,8 @@ ImageDistribution::init(const std::string &mapFilename,
         pixelBuffers.push_back(pixelBuffer);
 
         // Corresponding OIIO image buffers
-        OIIO::ImageBuf inputImageBuf("input", inputImageSpec, inputPixelBuffer);
-        OIIO::ImageBuf finalImageBuf("final", finalImageSpec, pixelBuffer);
+        OIIO::ImageBuf inputImageBuf(inputImageSpec, inputPixelBuffer);
+        OIIO::ImageBuf finalImageBuf(finalImageSpec, pixelBuffer);
 
         // Flip the image (our frame buffers are upside down compared to what OIIO is expecting).
         // Set flipped output to 3 channel 32-bit floating point color.
